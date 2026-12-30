@@ -1,63 +1,63 @@
 
 import streamlit as st
 import torch
+import re
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
 MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
 
 st.set_page_config(
     page_title="My AI Chatbot",
-    page_icon="🤖",
-    layout="centered",
+    page_icon="🤖"
 )
 
 st.title("🤖 My AI Chatbot")
-st.caption("Free AI Chatbot | No OpenAI or Gemini API")
+st.caption("Free AI Chatbot | English Only")
 
-# Load AI model
-@st.cache_resource(show_spinner="Loading AI model... Please wait.")
+@st.cache_resource
 def load_model():
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
-
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_ID,
         torch_dtype=torch.float32
     )
-
     model.eval()
     return tokenizer, model
 
 
-# Chat history
+def is_english(text):
+    # Reject Devanagari and other common non-Latin scripts
+    non_english = re.search(
+        r"[\u0900-\u097F\u0980-\u09FF\u0A80-\u0AFF"
+        r"\u0B80-\u0BFF\u0C00-\u0C7F"
+        r"\u0E00-\u0E7F\u0600-\u06FF]",
+        text
+    )
+    return non_english is None
+
+
 if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
-# Sidebar
 with st.sidebar:
-    st.header("⚙️ Settings")
-    st.info("Model: SmolLM2 135M Instruct")
-    st.write("Free AI model. No paid API required.")
+    st.header("Settings")
+    st.info("Language: English only")
 
-    if st.button("🗑️ Clear conversation"):
+    if st.button("Clear conversation"):
         st.session_state.messages = []
         st.rerun()
 
-    st.caption("This chatbot always replies in English.")
 
-
-# Display previous messages
 for msg in st.session_state.messages:
     with st.chat_message(msg["role"]):
         st.markdown(msg["content"])
 
 
-# User input
 prompt = st.chat_input("Ask me anything...")
 
 
 if prompt:
-
     st.session_state.messages.append(
         {"role": "user", "content": prompt}
     )
@@ -68,55 +68,70 @@ if prompt:
     try:
         tokenizer, model = load_model()
 
+        system_prompt = (
+            "You are an English-only AI assistant. "
+            "Always answer in simple, correct English. "
+            "Never write Hindi, Gujarati, or any other language. "
+            "If the user writes in another language, understand "
+            "their question and answer only in English."
+        )
+
         history = st.session_state.messages[-8:]
 
         messages = [
-            {
-                "role": "system",
-                "content": (
-                    "You are a helpful AI assistant. "
-                    "You must ALWAYS reply in English only. "
-                    "Even if the user writes in Gujarati, Hindi, "
-                    "or any other language, your response must "
-                    "always be in English. Never use another language. "
-                    "Give clear, helpful and polite answers."
-                )
-            }
-        ]
+            {"role": "system", "content": system_prompt}
+        ] + history
 
-        messages.extend(history)
-
-        input_ids = tokenizer.apply_chat_template(
-            messages,
-            tokenize=True,
-            add_generation_prompt=True,
-            return_tensors="pt"
-        )
+        answer = ""
 
         with st.chat_message("assistant"):
-
             with st.spinner("Thinking..."):
 
-                with torch.inference_mode():
-                    output = model.generate(
-                        input_ids,
-                        max_new_tokens=160,
-                        do_sample=True,
-                        temperature=0.7,
-                        top_p=0.9,
-                        repetition_penalty=1.08,
-                        pad_token_id=tokenizer.eos_token_id
+                for attempt in range(2):
+                    input_ids = tokenizer.apply_chat_template(
+                        messages,
+                        tokenize=True,
+                        add_generation_prompt=True,
+                        return_tensors="pt"
                     )
 
-                new_tokens = output[0][input_ids.shape[-1]:]
+                    with torch.inference_mode():
+                        output = model.generate(
+                            input_ids,
+                            max_new_tokens=120,
+                            do_sample=False,
+                            repetition_penalty=1.1,
+                            pad_token_id=tokenizer.eos_token_id
+                        )
 
-                answer = tokenizer.decode(
-                    new_tokens,
-                    skip_special_tokens=True
-                ).strip()
+                    new_tokens = output[0][input_ids.shape[-1]:]
 
-                if not answer:
-                    answer = "Please try asking another question."
+                    answer = tokenizer.decode(
+                        new_tokens,
+                        skip_special_tokens=True
+                    ).strip()
+
+                    if answer and is_english(answer):
+                        break
+
+                    messages.append({
+                        "role": "assistant",
+                        "content": answer
+                    })
+
+                    messages.append({
+                        "role": "user",
+                        "content": (
+                            "Your previous answer was not in English. "
+                            "Answer again using English only."
+                        )
+                    })
+
+                if not answer or not is_english(answer):
+                    answer = (
+                        "Sorry, I could not generate a proper "
+                        "English answer. Please try again."
+                    )
 
                 st.markdown(answer)
 
@@ -124,14 +139,6 @@ if prompt:
             {"role": "assistant", "content": answer}
         )
 
-    except Exception as exc:
-
-        st.error("AI model could not start or generate a reply.")
-
-        st.code(str(exc))
-
-        st.info(
-            "The first launch needs internet access to download "
-            "the AI model. Please check Streamlit Cloud logs "
-            "if the error continues."
-        )
+    except Exception as e:
+        st.error("Something went wrong.")
+        st.code(str(e))
