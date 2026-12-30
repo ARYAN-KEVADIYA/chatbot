@@ -4,145 +4,176 @@ import torch
 import re
 from transformers import AutoModelForCausalLM, AutoTokenizer
 
-# ---------------- CONFIG ----------------
+# ---------------- PAGE CONFIG ----------------
 
 MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
 
 st.set_page_config(
-    page_title="Nova AI Chat",
-    page_icon="🤖",
+    page_title="Nova AI",
+    page_icon="◉",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ---------------- CUSTOM CSS ----------------
+# ---------------- BLACK & WHITE DESIGN ----------------
 
 st.markdown("""
 <style>
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+
+:root {
+    color-scheme: dark;
+}
 
 html, body, [class*="css"] {
     font-family: 'Inter', sans-serif;
 }
 
 .stApp {
-    background: #0b1020;
-    color: #f1f5f9;
+    background: #000000;
+    color: #ffffff;
 }
 
-header[data-testid="stHeader"] {
-    background: transparent;
-}
-
+/* Main content */
 .block-container {
-    max-width: 950px;
+    max-width: 900px;
     padding-top: 2rem;
-    padding-bottom: 7rem;
+    padding-bottom: 120px;
 }
 
+/* Header */
+header[data-testid="stHeader"] {
+    background: #000000;
+}
+
+/* Sidebar */
 [data-testid="stSidebar"] {
-    background: #111827;
-    border-right: 1px solid #263247;
+    background: #0a0a0a;
+    border-right: 1px solid #242424;
 }
 
-[data-testid="stSidebar"] h1,
-[data-testid="stSidebar"] h2,
-[data-testid="stSidebar"] p {
-    color: #f8fafc;
+[data-testid="stSidebar"] > div:first-child {
+    padding-top: 25px;
 }
 
-.hero {
-    text-align: center;
-    padding: 45px 15px 30px 15px;
+/* Sidebar text */
+[data-testid="stSidebar"] p,
+[data-testid="stSidebar"] span {
+    color: #d4d4d4;
 }
 
-.hero-icon {
-    font-size: 55px;
-    margin-bottom: 10px;
-}
-
-.hero h1 {
-    font-size: 38px;
-    font-weight: 800;
+/* Brand */
+.brand {
+    font-size: 25px;
+    font-weight: 700;
     color: #ffffff;
-    margin-bottom: 8px;
+    letter-spacing: -1px;
+    padding: 10px 0 25px 0;
 }
 
-.hero p {
-    color: #94a3b8;
-    font-size: 15px;
-}
-
-.info-card {
-    background: #151f33;
-    border: 1px solid #2b3a52;
-    border-radius: 16px;
-    padding: 18px;
-    margin: 12px 0;
-    color: #dbeafe;
-}
-
-.info-card h4 {
-    color: #ffffff;
-    margin: 0 0 8px 0;
-}
-
-[data-testid="stChatMessage"] {
-    background: #151f33;
-    border: 1px solid #26364f;
-    border-radius: 18px;
-    padding: 15px;
-    margin-bottom: 14px;
-}
-
-[data-testid="stChatInput"] {
-    border: 1px solid #334155;
-    border-radius: 18px;
-    background: #151f33;
-}
-
-[data-testid="stChatInput"] textarea {
-    color: white !important;
-}
-
+/* Buttons */
 .stButton > button {
-    background: #1e293b;
-    color: #e2e8f0;
-    border: 1px solid #334155;
+    width: 100%;
+    background: #111111;
+    color: #ffffff;
+    border: 1px solid #333333;
     border-radius: 12px;
-    min-height: 45px;
-    transition: 0.2s;
+    min-height: 43px;
+    transition: all 0.2s ease;
 }
 
 .stButton > button:hover {
-    background: #334155;
-    border-color: #60a5fa;
+    background: #292929;
+    border-color: #777777;
     color: white;
 }
 
-.status {
-    background: #102c26;
-    border: 1px solid #1d5b48;
-    border-radius: 12px;
-    padding: 12px;
-    color: #86efac;
-    font-size: 13px;
+/* Chat messages */
+[data-testid="stChatMessage"] {
+    background: transparent;
+    border: none;
+    padding: 16px 8px;
+    margin-bottom: 12px;
 }
 
+/* Message text */
+[data-testid="stChatMessage"] p {
+    color: #eeeeee;
+    font-size: 15px;
+    line-height: 1.8;
+}
+
+/* Chat input */
+[data-testid="stChatInput"] {
+    background: #111111;
+    border: 1px solid #444444;
+    border-radius: 18px;
+    padding: 5px;
+}
+
+[data-testid="stChatInput"] textarea {
+    color: #ffffff !important;
+    font-size: 15px;
+}
+
+[data-testid="stChatInput"] textarea::placeholder {
+    color: #777777 !important;
+}
+
+/* Input focus */
+[data-testid="stChatInput"]:focus-within {
+    border-color: #aaaaaa;
+    box-shadow: 0 0 0 1px #aaaaaa;
+}
+
+/* Welcome */
+.welcome {
+    text-align: center;
+    padding: 17vh 10px 35px 10px;
+}
+
+.welcome h1 {
+    color: #ffffff;
+    font-size: clamp(30px, 5vw, 43px);
+    font-weight: 600;
+    letter-spacing: -2px;
+    margin-bottom: 12px;
+}
+
+.welcome p {
+    color: #888888;
+    font-size: 15px;
+}
+
+/* Divider */
+hr {
+    border-color: #252525 !important;
+}
+
+/* Footer */
 .footer {
     text-align: center;
-    color: #64748b;
-    font-size: 12px;
-    padding: 20px 0;
+    color: #555555;
+    font-size: 11px;
+    padding-top: 30px;
+}
+
+/* Hide Streamlit extras */
+#MainMenu {
+    visibility: hidden;
+}
+
+footer {
+    visibility: hidden;
 }
 
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------------- MODEL ----------------
+# ---------------- MODEL LOADER ----------------
 
-@st.cache_resource(show_spinner="Loading Nova AI model...")
+@st.cache_resource(show_spinner="Loading AI model...")
 def load_model():
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
@@ -157,7 +188,7 @@ def load_model():
     return tokenizer, model
 
 
-# ---------------- LANGUAGE CHECK ----------------
+# ---------------- ENGLISH FILTER ----------------
 
 def is_english(text):
 
@@ -171,7 +202,7 @@ def is_english(text):
     return non_english is None
 
 
-# ---------------- SESSION ----------------
+# ---------------- SESSION STATE ----------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
@@ -184,102 +215,62 @@ if "pending_prompt" not in st.session_state:
 
 with st.sidebar:
 
-    st.markdown("## 🤖 Nova AI")
+    st.markdown(
+        '<div class="brand">◉ Nova AI</div>',
+        unsafe_allow_html=True
+    )
 
-    st.markdown("---")
-
-    st.markdown("### Your AI Assistant")
-
-    st.markdown("""
-    <div class="status">
-    ● AI Assistant Ready<br>
-    🌐 English Language Mode<br>
-    🆓 Free Open-Source Model
-    </div>
-    """, unsafe_allow_html=True)
-
-    st.markdown("---")
-
-    if st.button("＋ New Chat", use_container_width=True):
+    if st.button("＋  New Chat", use_container_width=True):
         st.session_state.messages = []
         st.session_state.pending_prompt = None
         st.rerun()
 
-    st.markdown("### About")
+    st.markdown("---")
 
-    st.caption(
-        "Nova AI is powered by SmolLM2-135M-Instruct. "
-        "It runs without a paid AI API."
-    )
+    st.caption("PERSONAL")
+
+    st.markdown("◉  AI Assistant")
 
     st.markdown("---")
 
-    st.caption("Model: SmolLM2 135M")
-    st.caption("Language: English only")
-    st.caption("Version: 1.0")
+    st.caption("Powered by open-source AI")
 
 
-# ---------------- HEADER ----------------
-
-st.markdown("""
-<div class="hero">
-    <div class="hero-icon">🤖</div>
-    <h1>Nova AI Assistant</h1>
-    <p>Your smart AI companion. Ask anything and get helpful answers.</p>
-</div>
-""", unsafe_allow_html=True)
-
-
-# ---------------- WELCOME SCREEN ----------------
+# ---------------- MAIN HEADER ----------------
 
 if not st.session_state.messages:
 
     st.markdown("""
-    <div class="info-card">
-        <h4>👋 Welcome to Nova AI!</h4>
-        I'm ready to help you with learning, coding, writing,
-        general knowledge and everyday questions.
+    <div class="welcome">
+        <h1>What can I help with?</h1>
+        <p>Ask anything. Let's get started.</p>
     </div>
     """, unsafe_allow_html=True)
-
-    st.markdown("### ✨ Try asking")
-
-    col1, col2 = st.columns(2)
-
-    with col1:
-        if st.button("📚 Explain artificial intelligence", use_container_width=True):
-            st.session_state.pending_prompt = "Explain artificial intelligence in simple English."
-
-        if st.button("💻 Teach me Python", use_container_width=True):
-            st.session_state.pending_prompt = "Teach me Python programming for beginners."
-
-    with col2:
-        if st.button("🌍 Tell me an interesting fact", use_container_width=True):
-            st.session_state.pending_prompt = "Tell me an interesting fact."
-
-        if st.button("✍️ Help me write an email", use_container_width=True):
-            st.session_state.pending_prompt = "Help me write a professional email."
 
 
 # ---------------- CHAT HISTORY ----------------
 
 for msg in st.session_state.messages:
 
-    avatar = "🤖" if msg["role"] == "assistant" else "👤"
+    if msg["role"] == "user":
+        with st.chat_message("user", avatar="👤"):
+            st.markdown(msg["content"])
 
-    with st.chat_message(msg["role"], avatar=avatar):
-        st.markdown(msg["content"])
+    else:
+        with st.chat_message("assistant", avatar="◉"):
+            st.markdown(msg["content"])
 
 
-# ---------------- CHAT INPUT ----------------
+# ---------------- INPUT ----------------
 
 prompt = st.chat_input("Message Nova AI...")
+
 
 if prompt:
     st.session_state.pending_prompt = prompt
 
 
-# ---------------- GENERATE RESPONSE ----------------
+# ---------------- AI RESPONSE ----------------
 
 if st.session_state.pending_prompt:
 
@@ -299,12 +290,10 @@ if st.session_state.pending_prompt:
         tokenizer, model = load_model()
 
         system_prompt = (
-            "You are Nova AI, a helpful and friendly assistant. "
-            "ALWAYS answer in English only. "
-            "Never use Hindi, Gujarati, or any other language. "
-            "If the user writes in another language, understand "
-            "the question and answer only in clear English. "
-            "Be helpful, accurate and polite."
+            "You are Nova AI, a helpful assistant. "
+            "Always answer in English only. "
+            "Never use Hindi, Gujarati or any other language. "
+            "Give clear, useful and polite answers."
         )
 
         history = st.session_state.messages[-8:]
@@ -315,9 +304,9 @@ if st.session_state.pending_prompt:
 
         answer = ""
 
-        with st.chat_message("assistant", avatar="🤖"):
+        with st.chat_message("assistant", avatar="◉"):
 
-            with st.spinner("Nova AI is thinking..."):
+            with st.spinner("Thinking..."):
 
                 for attempt in range(2):
 
@@ -332,7 +321,7 @@ if st.session_state.pending_prompt:
 
                         output = model.generate(
                             input_ids,
-                            max_new_tokens=120,
+                            max_new_tokens=160,
                             do_sample=False,
                             repetition_penalty=1.1,
                             pad_token_id=tokenizer.eos_token_id
@@ -361,7 +350,7 @@ if st.session_state.pending_prompt:
                 if not answer or not is_english(answer):
                     answer = (
                         "Sorry, I couldn't generate a proper English "
-                        "answer. Please try asking again."
+                        "answer. Please try again."
                     )
 
                 st.markdown(answer)
@@ -373,8 +362,7 @@ if st.session_state.pending_prompt:
 
     except Exception as e:
 
-        st.error("Nova AI encountered an error.")
-
+        st.error("Something went wrong.")
         st.code(str(e))
 
 
@@ -382,6 +370,6 @@ if st.session_state.pending_prompt:
 
 st.markdown("""
 <div class="footer">
-    Powered by open-source AI · Made with Streamlit ❤️
+    NOVA AI · SIMPLE. SMART. MINIMAL.
 </div>
 """, unsafe_allow_html=True)
