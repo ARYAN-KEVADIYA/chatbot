@@ -2,20 +2,19 @@
 import streamlit as st
 import torch
 import re
-from transformers import AutoModelForCausalLM, AutoTokenizer
+from transformers import AutoTokenizer, AutoModelForCausalLM
 
-# ---------------- PAGE CONFIG ----------------
+# ---------------- CONFIG ----------------
 
-MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
+MODEL_ID = "Qwen/Qwen2.5-0.5B-Instruct"
 
 st.set_page_config(
     page_title="Nova AI",
     page_icon="N",
-    layout="wide",
-    initial_sidebar_state="expanded"
+    layout="wide"
 )
 
-# ---------------- BLACK & WHITE THEME ----------------
+# ---------------- BLACK AND WHITE UI ----------------
 
 st.markdown("""
 <style>
@@ -40,8 +39,6 @@ header[data-testid="stHeader"] {
     padding-bottom: 120px;
 }
 
-/* Sidebar */
-
 [data-testid="stSidebar"] {
     background: #0a0a0a;
     border-right: 1px solid #262626;
@@ -49,29 +46,23 @@ header[data-testid="stHeader"] {
 
 [data-testid="stSidebar"] p,
 [data-testid="stSidebar"] span {
-    color: #d4d4d4;
+    color: #dddddd;
 }
-
-/* Brand */
 
 .brand {
-    font-size: 25px;
+    font-size: 26px;
     font-weight: 700;
-    color: #ffffff;
-    letter-spacing: -1px;
-    padding: 10px 0 25px 0;
+    color: white;
+    padding: 10px 0 25px;
 }
-
-/* Buttons */
 
 .stButton > button {
     width: 100%;
     background: #111111;
-    color: #ffffff;
+    color: white;
     border: 1px solid #333333;
     border-radius: 12px;
     min-height: 43px;
-    transition: 0.2s;
 }
 
 .stButton > button:hover {
@@ -80,24 +71,15 @@ header[data-testid="stHeader"] {
     color: white;
 }
 
-/* Chat messages */
-
 [data-testid="stChatMessage"] {
     background: transparent;
     border: none;
     padding: 18px 8px;
-    margin-bottom: 12px;
 }
 
-/* Remove avatar space */
-
-[data-testid="stChatMessageAvatar"],
-[data-testid="stChatMessageAvatarUser"],
-[data-testid="stChatMessageAvatarAssistant"] {
+[data-testid="stChatMessageAvatar"] {
     display: none !important;
 }
-
-/* Message text */
 
 [data-testid="stChatMessage"] p {
     color: #eeeeee;
@@ -105,18 +87,14 @@ header[data-testid="stHeader"] {
     line-height: 1.8;
 }
 
-/* Chat input */
-
 [data-testid="stChatInput"] {
     background: #111111;
     border: 1px solid #444444;
     border-radius: 18px;
-    padding: 5px;
 }
 
 [data-testid="stChatInput"] textarea {
-    color: #ffffff !important;
-    font-size: 15px;
+    color: white !important;
 }
 
 [data-testid="stChatInput"] textarea::placeholder {
@@ -125,61 +103,39 @@ header[data-testid="stHeader"] {
 
 [data-testid="stChatInput"]:focus-within {
     border-color: #aaaaaa;
-    box-shadow: 0 0 0 1px #aaaaaa;
 }
-
-/* Welcome screen */
 
 .welcome {
     text-align: center;
-    padding: 17vh 10px 35px 10px;
+    padding: 17vh 10px 35px;
 }
 
 .welcome h1 {
-    color: #ffffff;
+    color: white;
     font-size: clamp(30px, 5vw, 43px);
     font-weight: 600;
     letter-spacing: -2px;
-    margin-bottom: 12px;
 }
 
 .welcome p {
     color: #888888;
-    font-size: 15px;
 }
-
-/* Sidebar divider */
 
 hr {
     border-color: #252525 !important;
 }
 
-/* Footer */
-
-.footer {
-    text-align: center;
-    color: #555555;
-    font-size: 11px;
-    padding-top: 30px;
-}
-
-/* Hide default Streamlit elements */
-
-#MainMenu {
+#MainMenu, footer {
     visibility: hidden;
 }
-
-footer {
-    visibility: hidden;
-}
-
 </style>
 """, unsafe_allow_html=True)
 
 
-# ---------------- LOAD AI MODEL ----------------
+# ---------------- LOAD MODEL ----------------
 
-@st.cache_resource(show_spinner="Loading AI model...")
+@st.cache_resource(show_spinner="Loading Qwen AI model. First launch may take a while...")
+
 def load_model():
 
     tokenizer = AutoTokenizer.from_pretrained(MODEL_ID)
@@ -194,7 +150,7 @@ def load_model():
     return tokenizer, model
 
 
-# ---------------- ENGLISH LANGUAGE CHECK ----------------
+# ---------------- LANGUAGE FILTER ----------------
 
 def is_english(text):
 
@@ -208,13 +164,10 @@ def is_english(text):
     return non_english is None
 
 
-# ---------------- SESSION STATE ----------------
+# ---------------- SESSION ----------------
 
 if "messages" not in st.session_state:
     st.session_state.messages = []
-
-if "pending_prompt" not in st.session_state:
-    st.session_state.pending_prompt = None
 
 
 # ---------------- SIDEBAR ----------------
@@ -227,24 +180,14 @@ with st.sidebar:
     )
 
     if st.button("+ New Chat", use_container_width=True):
-
         st.session_state.messages = []
-        st.session_state.pending_prompt = None
-
         st.rerun()
 
     st.markdown("---")
-
-    st.caption("PERSONAL")
-
-    st.markdown("AI Assistant")
-
-    st.markdown("---")
-
-    st.caption("Powered by open-source AI")
+    st.caption("AI Assistant")
 
 
-# ---------------- WELCOME SCREEN ----------------
+# ---------------- WELCOME ----------------
 
 if not st.session_state.messages:
 
@@ -256,7 +199,7 @@ if not st.session_state.messages:
     """, unsafe_allow_html=True)
 
 
-# ---------------- DISPLAY CHAT HISTORY ----------------
+# ---------------- CHAT HISTORY ----------------
 
 for msg in st.session_state.messages:
 
@@ -269,16 +212,9 @@ for msg in st.session_state.messages:
 prompt = st.chat_input("Message Nova AI...")
 
 
+# ---------------- GENERATE ANSWER ----------------
+
 if prompt:
-    st.session_state.pending_prompt = prompt
-
-
-# ---------------- GENERATE AI RESPONSE ----------------
-
-if st.session_state.pending_prompt:
-
-    prompt = st.session_state.pending_prompt
-    st.session_state.pending_prompt = None
 
     st.session_state.messages.append({
         "role": "user",
@@ -292,15 +228,43 @@ if st.session_state.pending_prompt:
 
         tokenizer, model = load_model()
 
-        system_prompt = (
-            "You are Nova AI, a helpful and intelligent assistant. "
-            "Always reply in English only. "
-            "Never use Hindi, Gujarati, or any other language. "
-            "If the user writes in another language, understand "
-            "the question and answer only in clear English. "
-            "Give helpful, accurate and polite answers."
-        )
+        system_prompt = """
+You are Nova AI, an intelligent, knowledgeable and practical AI assistant.
 
+IMPORTANT RULES:
+
+1. ALWAYS respond in English only.
+2. Understand exactly what the user is asking.
+3. Answer the actual question directly.
+4. Never give unrelated answers.
+5. Never say generic sentences like:
+   "I will do my best to help."
+   "That's correct."
+   "I can help you with that."
+   Instead, provide the actual information.
+6. Give clear explanations with useful details.
+7. For definitions, explain what something is and how it works.
+8. For technical questions, explain the purpose, working process
+   and practical uses.
+9. For business questions, provide practical suggestions.
+10. For mathematical questions, solve the problem step by step.
+11. If a question is unclear, ask a short clarification question.
+12. Do not invent facts. Admit when you do not know something.
+13. Keep simple answers short and complex answers detailed.
+
+Example:
+
+User: What is an embroidery machine?
+
+Assistant: An embroidery machine is a specialized machine
+used to stitch decorative designs, names, logos and patterns
+onto fabric using thread. It is commonly used in clothing
+manufacturing, fashion businesses and customized products.
+
+Always focus on answering the user's actual question.
+"""
+
+        # Keep recent conversation
         history = st.session_state.messages[-8:]
 
         messages = [
@@ -310,59 +274,41 @@ if st.session_state.pending_prompt:
             }
         ] + history
 
-        answer = ""
-
         with st.chat_message("assistant"):
 
-            with st.spinner("Thinking..."):
+            with st.spinner("Nova AI is thinking..."):
 
-                for attempt in range(2):
+                input_ids = tokenizer.apply_chat_template(
+                    messages,
+                    tokenize=True,
+                    add_generation_prompt=True,
+                    return_tensors="pt"
+                )
 
-                    input_ids = tokenizer.apply_chat_template(
-                        messages,
-                        tokenize=True,
-                        add_generation_prompt=True,
-                        return_tensors="pt"
+                with torch.inference_mode():
+
+                    output = model.generate(
+                        input_ids,
+                        max_new_tokens=250,
+                        do_sample=False,
+                        repetition_penalty=1.08,
+                        pad_token_id=tokenizer.eos_token_id,
+                        eos_token_id=tokenizer.eos_token_id
                     )
 
-                    with torch.inference_mode():
+                new_tokens = output[0][input_ids.shape[-1]:]
 
-                        output = model.generate(
-                            input_ids,
-                            max_new_tokens=160,
-                            do_sample=False,
-                            repetition_penalty=1.1,
-                            pad_token_id=tokenizer.eos_token_id
-                        )
+                answer = tokenizer.decode(
+                    new_tokens,
+                    skip_special_tokens=True
+                ).strip()
 
-                    new_tokens = output[0][input_ids.shape[-1]:]
-
-                    answer = tokenizer.decode(
-                        new_tokens,
-                        skip_special_tokens=True
-                    ).strip()
-
-                    if answer and is_english(answer):
-                        break
-
-                    messages.append({
-                        "role": "assistant",
-                        "content": answer
-                    })
-
-                    messages.append({
-                        "role": "user",
-                        "content": (
-                            "Your previous response was not in English. "
-                            "Please answer again using English only."
-                        )
-                    })
-
+                # English language validation
                 if not answer or not is_english(answer):
 
                     answer = (
-                        "Sorry, I couldn't generate a proper English "
-                        "answer. Please try asking again."
+                        "Sorry, I couldn't generate a clear English "
+                        "answer. Please rephrase your question."
                     )
 
                 st.markdown(answer)
@@ -374,15 +320,7 @@ if st.session_state.pending_prompt:
 
     except Exception as e:
 
-        st.error("Something went wrong.")
-
+        st.error("AI model could not generate a response.")
         st.code(str(e))
 
 
-# ---------------- FOOTER ----------------
-
-st.markdown("""
-<div class="footer">
-    NOVA AI · SIMPLE. SMART. MINIMAL.
-</div>
-""", unsafe_allow_html=True)
