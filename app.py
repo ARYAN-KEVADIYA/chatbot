@@ -3,29 +3,34 @@ import streamlit as st
 import torch
 from transformers import AutoTokenizer, AutoModelForCausalLM
 
+# ---------------- PAGE CONFIG ----------------
+
 st.set_page_config(
     page_title="AI Chat",
+    page_icon="",
     layout="centered"
 )
 
 MODEL_NAME = "HuggingFaceTB/SmolLM2-135M-Instruct"
 
-# Keep the model cached to avoid loading it on every message
+
+# ---------------- LOAD MODEL ----------------
+
 @st.cache_resource
 def load_model():
     tokenizer = AutoTokenizer.from_pretrained(MODEL_NAME)
 
     model = AutoModelForCausalLM.from_pretrained(
         MODEL_NAME,
-        torch_dtype=torch.float32,
-        low_cpu_mem_usage=False
+        torch_dtype=torch.float32
     )
 
     model.eval()
+
     return tokenizer, model
 
 
-# ---------------- DESIGN ----------------
+# ---------------- CUSTOM DESIGN ----------------
 
 st.markdown("""
 <style>
@@ -35,7 +40,7 @@ st.markdown("""
 
     .stApp {
         background: #080808;
-        color: white;
+        color: #ffffff;
     }
 
     [data-testid="stSidebar"] {
@@ -44,17 +49,17 @@ st.markdown("""
     }
 
     [data-testid="stSidebar"] * {
-        color: white !important;
+        color: #ffffff !important;
     }
 
     .block-container {
         max-width: 850px;
         padding-top: 2rem;
-        padding-bottom: 6rem;
+        padding-bottom: 7rem;
     }
 
     h1, h2, h3, p {
-        color: white !important;
+        color: #ffffff !important;
     }
 
     .welcome {
@@ -71,11 +76,13 @@ st.markdown("""
 
     .welcome p {
         color: #999999 !important;
+        font-size: 15px;
     }
 
     [data-testid="stChatMessage"] {
         background: transparent;
         border: none;
+        padding: 15px 5px;
     }
 
     [data-testid="stChatInput"] {
@@ -85,20 +92,28 @@ st.markdown("""
     }
 
     [data-testid="stChatInput"] textarea {
-        color: white !important;
+        color: #ffffff !important;
     }
 
     [data-testid="stChatInput"] button {
-        background: white !important;
-        color: black !important;
+        background: #ffffff !important;
+        color: #000000 !important;
+        border-radius: 50%;
     }
 
     .stButton button {
-        background: white;
-        color: black;
+        background: #ffffff;
+        color: #000000;
         border: none;
         border-radius: 10px;
+        font-weight: 600;
     }
+
+    .stButton button:hover {
+        background: #dddddd;
+        color: #000000;
+    }
+
 </style>
 """, unsafe_allow_html=True)
 
@@ -106,6 +121,7 @@ st.markdown("""
 # ---------------- SIDEBAR ----------------
 
 with st.sidebar:
+
     st.markdown("## AI Chat")
     st.markdown("---")
 
@@ -120,53 +136,58 @@ if "messages" not in st.session_state:
     st.session_state.messages = []
 
 
-# ---------------- WELCOME ----------------
+# ---------------- WELCOME SCREEN ----------------
 
 if not st.session_state.messages:
+
     st.markdown("""
-    <div class="welcome">
-        <h1>What can I help with?</h1>
-        <p>Ask anything. Let's figure it out together.</p>
-    </div>
+        <div class="welcome">
+            <h1>What can I help with?</h1>
+            <p>Ask anything. Let's figure it out together.</p>
+        </div>
     """, unsafe_allow_html=True)
 
 
-# ---------------- DISPLAY CHAT ----------------
+# ---------------- DISPLAY MESSAGES ----------------
 
 for message in st.session_state.messages:
+
     with st.chat_message(message["role"]):
         st.markdown(message["content"])
 
 
-# ---------------- AI RESPONSE ----------------
+# ---------------- GENERATE RESPONSE ----------------
 
-def generate_response(question):
+def generate_response(user_prompt):
+
     tokenizer, model = load_model()
 
     messages = [
         {
             "role": "system",
             "content": (
-                "You are a helpful AI assistant. "
-                "Always answer in clear English. "
-                "Understand the question before answering. "
-                "Give relevant and useful answers. "
-                "Never make up information. "
-                "If you do not know, say so."
+                "You are a helpful and intelligent AI assistant. "
+                "Always respond in clear English. "
+                "Understand the user's question carefully. "
+                "Give relevant, accurate and useful answers. "
+                "Keep answers easy to understand. "
+                "If you do not know something, say so honestly. "
+                "Never give unrelated answers."
             )
         }
     ]
 
-    # Keep only the last 4 conversation messages
-    for item in st.session_state.messages[-4:]:
+    # Keep recent conversation only
+    for msg in st.session_state.messages[-4:]:
+
         messages.append({
-            "role": item["role"],
-            "content": item["content"]
+            "role": msg["role"],
+            "content": msg["content"]
         })
 
     messages.append({
         "role": "user",
-        "content": question
+        "content": user_prompt
     })
 
     prompt = tokenizer.apply_chat_template(
@@ -183,6 +204,7 @@ def generate_response(question):
     )
 
     with torch.inference_mode():
+
         outputs = model.generate(
             **inputs,
             max_new_tokens=120,
@@ -192,10 +214,12 @@ def generate_response(question):
             eos_token_id=tokenizer.eos_token_id
         )
 
-    answer_tokens = outputs[0][inputs["input_ids"].shape[1]:]
+    input_length = inputs["input_ids"].shape[1]
+
+    generated_tokens = outputs[0][input_length:]
 
     answer = tokenizer.decode(
-        answer_tokens,
+        generated_tokens,
         skip_special_tokens=True
     ).strip()
 
@@ -207,30 +231,35 @@ def generate_response(question):
 
 # ---------------- CHAT INPUT ----------------
 
-question = st.chat_input("Message AI...")
+user_prompt = st.chat_input("Message AI...")
 
-if question:
+if user_prompt:
+
     st.session_state.messages.append({
         "role": "user",
-        "content": question
+        "content": user_prompt
     })
 
     with st.chat_message("user"):
-        st.markdown(question)
+        st.markdown(user_prompt)
 
     with st.chat_message("assistant"):
-        with st.spinner("Thinking..."):
-            try:
-                response = generate_response(question)
 
-                st.markdown(response)
+        with st.spinner("Thinking..."):
+
+            try:
+
+                answer = generate_response(user_prompt)
+
+                st.markdown(answer)
 
                 st.session_state.messages.append({
                     "role": "assistant",
-                    "content": response
+                    "content": answer
                 })
 
             except Exception as error:
+
                 st.error("AI model error:")
                 st.exception(error)
 
