@@ -10,20 +10,16 @@ MODEL_ID = "HuggingFaceTB/SmolLM2-135M-Instruct"
 
 st.set_page_config(
     page_title="Nova AI",
-    page_icon="◉",
+    page_icon="N",
     layout="wide",
     initial_sidebar_state="expanded"
 )
 
-# ---------------- BLACK & WHITE DESIGN ----------------
+# ---------------- BLACK & WHITE THEME ----------------
 
 st.markdown("""
 <style>
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
-
-:root {
-    color-scheme: dark;
-}
 
 html, body, [class*="css"] {
     font-family: 'Inter', sans-serif;
@@ -34,35 +30,30 @@ html, body, [class*="css"] {
     color: #ffffff;
 }
 
-/* Main content */
+header[data-testid="stHeader"] {
+    background: #000000;
+}
+
 .block-container {
     max-width: 900px;
     padding-top: 2rem;
     padding-bottom: 120px;
 }
 
-/* Header */
-header[data-testid="stHeader"] {
-    background: #000000;
-}
-
 /* Sidebar */
+
 [data-testid="stSidebar"] {
     background: #0a0a0a;
-    border-right: 1px solid #242424;
+    border-right: 1px solid #262626;
 }
 
-[data-testid="stSidebar"] > div:first-child {
-    padding-top: 25px;
-}
-
-/* Sidebar text */
 [data-testid="stSidebar"] p,
 [data-testid="stSidebar"] span {
     color: #d4d4d4;
 }
 
 /* Brand */
+
 .brand {
     font-size: 25px;
     font-weight: 700;
@@ -72,6 +63,7 @@ header[data-testid="stHeader"] {
 }
 
 /* Buttons */
+
 .stButton > button {
     width: 100%;
     background: #111111;
@@ -79,24 +71,34 @@ header[data-testid="stHeader"] {
     border: 1px solid #333333;
     border-radius: 12px;
     min-height: 43px;
-    transition: all 0.2s ease;
+    transition: 0.2s;
 }
 
 .stButton > button:hover {
     background: #292929;
-    border-color: #777777;
+    border-color: #888888;
     color: white;
 }
 
 /* Chat messages */
+
 [data-testid="stChatMessage"] {
     background: transparent;
     border: none;
-    padding: 16px 8px;
+    padding: 18px 8px;
     margin-bottom: 12px;
 }
 
+/* Remove avatar space */
+
+[data-testid="stChatMessageAvatar"],
+[data-testid="stChatMessageAvatarUser"],
+[data-testid="stChatMessageAvatarAssistant"] {
+    display: none !important;
+}
+
 /* Message text */
+
 [data-testid="stChatMessage"] p {
     color: #eeeeee;
     font-size: 15px;
@@ -104,6 +106,7 @@ header[data-testid="stHeader"] {
 }
 
 /* Chat input */
+
 [data-testid="stChatInput"] {
     background: #111111;
     border: 1px solid #444444;
@@ -120,13 +123,13 @@ header[data-testid="stHeader"] {
     color: #777777 !important;
 }
 
-/* Input focus */
 [data-testid="stChatInput"]:focus-within {
     border-color: #aaaaaa;
     box-shadow: 0 0 0 1px #aaaaaa;
 }
 
-/* Welcome */
+/* Welcome screen */
+
 .welcome {
     text-align: center;
     padding: 17vh 10px 35px 10px;
@@ -145,12 +148,14 @@ header[data-testid="stHeader"] {
     font-size: 15px;
 }
 
-/* Divider */
+/* Sidebar divider */
+
 hr {
     border-color: #252525 !important;
 }
 
 /* Footer */
+
 .footer {
     text-align: center;
     color: #555555;
@@ -158,7 +163,8 @@ hr {
     padding-top: 30px;
 }
 
-/* Hide Streamlit extras */
+/* Hide default Streamlit elements */
+
 #MainMenu {
     visibility: hidden;
 }
@@ -171,7 +177,7 @@ footer {
 """, unsafe_allow_html=True)
 
 
-# ---------------- MODEL LOADER ----------------
+# ---------------- LOAD AI MODEL ----------------
 
 @st.cache_resource(show_spinner="Loading AI model...")
 def load_model():
@@ -188,7 +194,7 @@ def load_model():
     return tokenizer, model
 
 
-# ---------------- ENGLISH FILTER ----------------
+# ---------------- ENGLISH LANGUAGE CHECK ----------------
 
 def is_english(text):
 
@@ -216,27 +222,29 @@ if "pending_prompt" not in st.session_state:
 with st.sidebar:
 
     st.markdown(
-        '<div class="brand">◉ Nova AI</div>',
+        '<div class="brand">Nova AI</div>',
         unsafe_allow_html=True
     )
 
-    if st.button("＋  New Chat", use_container_width=True):
+    if st.button("+ New Chat", use_container_width=True):
+
         st.session_state.messages = []
         st.session_state.pending_prompt = None
+
         st.rerun()
 
     st.markdown("---")
 
     st.caption("PERSONAL")
 
-    st.markdown("◉  AI Assistant")
+    st.markdown("AI Assistant")
 
     st.markdown("---")
 
     st.caption("Powered by open-source AI")
 
 
-# ---------------- MAIN HEADER ----------------
+# ---------------- WELCOME SCREEN ----------------
 
 if not st.session_state.messages:
 
@@ -248,20 +256,15 @@ if not st.session_state.messages:
     """, unsafe_allow_html=True)
 
 
-# ---------------- CHAT HISTORY ----------------
+# ---------------- DISPLAY CHAT HISTORY ----------------
 
 for msg in st.session_state.messages:
 
-    if msg["role"] == "user":
-        with st.chat_message("user", avatar="👤"):
-            st.markdown(msg["content"])
-
-    else:
-        with st.chat_message("assistant", avatar="◉"):
-            st.markdown(msg["content"])
+    with st.chat_message(msg["role"]):
+        st.markdown(msg["content"])
 
 
-# ---------------- INPUT ----------------
+# ---------------- CHAT INPUT ----------------
 
 prompt = st.chat_input("Message Nova AI...")
 
@@ -270,7 +273,7 @@ if prompt:
     st.session_state.pending_prompt = prompt
 
 
-# ---------------- AI RESPONSE ----------------
+# ---------------- GENERATE AI RESPONSE ----------------
 
 if st.session_state.pending_prompt:
 
@@ -282,7 +285,7 @@ if st.session_state.pending_prompt:
         "content": prompt
     })
 
-    with st.chat_message("user", avatar="👤"):
+    with st.chat_message("user"):
         st.markdown(prompt)
 
     try:
@@ -290,21 +293,26 @@ if st.session_state.pending_prompt:
         tokenizer, model = load_model()
 
         system_prompt = (
-            "You are Nova AI, a helpful assistant. "
-            "Always answer in English only. "
-            "Never use Hindi, Gujarati or any other language. "
-            "Give clear, useful and polite answers."
+            "You are Nova AI, a helpful and intelligent assistant. "
+            "Always reply in English only. "
+            "Never use Hindi, Gujarati, or any other language. "
+            "If the user writes in another language, understand "
+            "the question and answer only in clear English. "
+            "Give helpful, accurate and polite answers."
         )
 
         history = st.session_state.messages[-8:]
 
         messages = [
-            {"role": "system", "content": system_prompt}
+            {
+                "role": "system",
+                "content": system_prompt
+            }
         ] + history
 
         answer = ""
 
-        with st.chat_message("assistant", avatar="◉"):
+        with st.chat_message("assistant"):
 
             with st.spinner("Thinking..."):
 
@@ -344,13 +352,17 @@ if st.session_state.pending_prompt:
 
                     messages.append({
                         "role": "user",
-                        "content": "Please answer again in English only."
+                        "content": (
+                            "Your previous response was not in English. "
+                            "Please answer again using English only."
+                        )
                     })
 
                 if not answer or not is_english(answer):
+
                     answer = (
                         "Sorry, I couldn't generate a proper English "
-                        "answer. Please try again."
+                        "answer. Please try asking again."
                     )
 
                 st.markdown(answer)
@@ -363,6 +375,7 @@ if st.session_state.pending_prompt:
     except Exception as e:
 
         st.error("Something went wrong.")
+
         st.code(str(e))
 
 
